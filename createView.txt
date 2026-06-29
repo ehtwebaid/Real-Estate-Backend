@@ -1,0 +1,38 @@
+CREATE VIEW exam_results AS
+SELECT
+    c.id AS course_id,
+    c.name AS course_name,
+    s.id AS student_id,
+    s.name AS student_name,
+    COUNT(e.id) AS totalObtained,
+    es.total_question,
+    es.mark_per_question,
+    es.min_percent,
+    es.created_at,
+
+    -- total marks
+    (COUNT(e.id) * es.mark_per_question) AS marksObtained,
+
+    -- percentage
+    ((COUNT(e.id) / es.total_question) * 100) AS percentage,
+
+    -- promoted?
+    CASE
+        WHEN ((COUNT(e.id) / es.total_question) * 100) >= es.min_percent THEN 1
+        ELSE 0
+    END AS is_promoted
+
+FROM exams e
+JOIN questions q ON e.question_id = q.id
+JOIN users s ON s.id = e.student_id
+JOIN courses c ON q.course_id = c.id
+
+-- ✅ use composite join
+JOIN exam_settings es
+    ON es.course_id = c.id
+    AND es.student_id = s.id
+
+WHERE e.is_correct = 1
+GROUP BY c.id, s.id;
+
+ALTER TABLE `questions` ADD `question_set` INT NOT NULL AFTER `question_type`;
